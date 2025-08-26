@@ -1,0 +1,128 @@
+import React, { useState, useEffect } from 'react';
+
+// --- Mock Data & API ---
+// In a real application, this data would come from a backend API connected to a database.
+const mockStockData = [
+  { id: 1, ticker: 'AAPL', price: 175.30, change: 2.52, volume: '95M' },
+  { id: 2, ticker: 'GOOGL', price: 140.85, change: -1.15, volume: '34M' },
+  { id: 3, ticker: 'MSFT', price: 340.10, change: 1.88, volume: '45M' },
+  { id: 4, ticker: 'AMZN', price: 135.50, change: -0.90, volume: '60M' },
+];
+
+const mockCryptoData = [
+  { id: 1, ticker: 'BTC', price: 42000.78, change: 1200.50, marketCap: '780B' },
+  { id: 2, ticker: 'ETH', price: 2200.45, change: -50.25, marketCap: '260B' },
+  { id: 3, ticker: 'SOL', price: 75.15, change: 8.30, marketCap: '30B' },
+  { id: 4, ticker: 'ADA', price: 0.45, change: 0.02, marketCap: '15B' },
+];
+
+// This simulates fetching data from an API.
+const fetchMarketData = (type) => {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      if (type === 'stocks') {
+        resolve(mockStockData);
+      } else {
+        resolve(mockCryptoData);
+      }
+    }, 500); // Simulate network delay
+  });
+};
+
+
+// --- Components ---
+
+const Header = () => (
+  <header className="text-center mb-10">
+    <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">
+      Fin-Viz Dashboard
+    </h1>
+    <p className="text-lg text-gray-400 mt-2">Real-Time Stock and Crypto Performance</p>
+  </header>
+);
+
+const MarketDataTable = ({ title, data, columns }) => (
+  <div className="bg-gray-800 border border-gray-700 rounded-xl shadow-lg p-6">
+    <h2 className="text-2xl font-bold text-white mb-4">{title}</h2>
+    <div className="overflow-x-auto">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-gray-600">
+            {columns.map((col) => (
+              <th key={col.key} className="p-3 text-sm font-semibold text-gray-400 uppercase">{col.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((row) => (
+            <tr key={row.id} className="border-b border-gray-700 hover:bg-gray-700/50">
+              {columns.map((col) => (
+                <td key={col.key} className={`p-3 ${col.key === 'change' ? (row.change > 0 ? 'text-green-400' : 'text-red-400') : 'text-gray-200'}`}>
+                  {row[col.key]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+const LoadingSpinner = () => (
+  <div className="flex justify-center items-center p-10">
+    <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-cyan-500"></div>
+  </div>
+);
+
+
+// --- Main App Component ---
+
+export default function App() {
+  const [stocks, setStocks] = useState([]);
+  const [crypto, setCrypto] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadData = async () => {
+      setLoading(true);
+      const stockData = await fetchMarketData('stocks');
+      const cryptoData = await fetchMarketData('crypto');
+      setStocks(stockData);
+      setCrypto(cryptoData);
+      setLoading(false);
+    };
+    loadData();
+  }, []);
+
+  const stockColumns = [
+    { header: 'Ticker', key: 'ticker' },
+    { header: 'Price (USD)', key: 'price' },
+    { header: 'Change', key: 'change' },
+    { header: 'Volume', key: 'volume' },
+  ];
+
+  const cryptoColumns = [
+    { header: 'Ticker', key: 'ticker' },
+    { header: 'Price (USD)', key: 'price' },
+    { header: 'Change', key: 'change' },
+    { header: 'Market Cap', key: 'marketCap' },
+  ];
+
+  return (
+    <div className="bg-gray-900 min-h-screen text-white font-sans p-4 sm:p-8">
+      <div className="container mx-auto max-w-7xl">
+        <Header />
+        {loading ? <LoadingSpinner /> : (
+          <main className="space-y-8">
+            <MarketDataTable title="Stock Market Overview" data={stocks} columns={stockColumns} />
+            <MarketDataTable title="Cryptocurrency Overview" data={crypto} columns={cryptoColumns} />
+          </main>
+        )}
+        <footer className="text-center mt-12 text-gray-500">
+          <p>Data is simulated for demonstration purposes.</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
